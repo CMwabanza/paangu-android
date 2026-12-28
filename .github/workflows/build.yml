@@ -68,5 +68,5 @@ jobs:
             echo "::notice::$V is already released. Raise version.txt to release a new one."
           else
             gh release create "$V" dist/Paangu.apk dist/latest.json --target "$GITHUB_SHA" --latest \
-              --title "Paangu for Android ${V#v}" --notes "Paangu.apk is for Android 6 and newer."
+              --title "Paangu for Android ${V#v}" --notes "Paangu.apk is for Android 7 and newer."
           fi

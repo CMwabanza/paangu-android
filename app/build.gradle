@@ -9,7 +9,7 @@ android {
     compileSdk 36
     defaultConfig {
         applicationId 'co.ke.paangu.app'
-        minSdk 23
+        minSdk 24
         targetSdk 36
         versionCode n[0] * 10000 + n[1] * 100 + n[2]
         versionName ver
