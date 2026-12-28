@@ -55,10 +55,31 @@ jobs:
           V="$(tr -d '[:space:]' < version.txt)"
           printf '{"version":"%s","file":"Paangu.apk","size":%s,"date":"%s","sha256":"%s"}\n' "$V" "$(stat -c %s dist/Paangu.apk)" "$(date -u +%F)" "$(sha256sum dist/Paangu.apk | cut -d' ' -f1)" > dist/latest.json
           cat dist/latest.json
+      - name: Get the test phone ready
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Open the app on a test phone
+        continue-on-error: true
+        timeout-minutes: 15
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          script: bash ./test-open.sh
+      - name: Stop here if the app crashed
+        run: |
+          if [ -s test/crash.txt ]; then cat test/crash.txt; echo "::error::The app crashed when it was opened. Not released."; exit 1; fi
+          if [ -f test/opened.txt ]; then echo "The app opened without a crash."; else echo "::warning::The test phone did not start, so the app was not tried."; fi
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: Paangu-apk
-          path: dist/
+          path: |
+            dist/
+            test/
       - name: Put it in Releases
         env:
           GH_TOKEN: ${{ github.token }}

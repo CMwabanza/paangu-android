@@ -7,3 +7,4 @@ dist/
 password.txt
 fingerprint.txt
 local.properties
+test/
