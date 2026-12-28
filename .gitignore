@@ -1,0 +1,9 @@
+.gradle/
+build/
+dist/
+*.pfx
+*.jks
+*.keystore
+password.txt
+fingerprint.txt
+local.properties

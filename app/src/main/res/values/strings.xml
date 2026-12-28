@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Paangu</string>
+    <string name="start_url" translatable="false">https://paangu.co.ke/</string>
+    <string name="file_provider" translatable="false">co.ke.paangu.app.fileprovider</string>
+    <string name="asset_statements" translatable="false">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://paangu.co.ke\" } }]</string>
+    <string name="offline_title">No internet connection</string>
+    <string name="offline_text">Switch on mobile data or Wi-Fi. Paangu opens by itself when you are connected.</string>
+    <string name="again">Try again</string>
+    <string name="still_offline">Still no internet connection</string>
+</resources>

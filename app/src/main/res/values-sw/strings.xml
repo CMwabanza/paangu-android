@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_title">Hakuna mtandao</string>
+    <string name="offline_text">Washa data au Wi-Fi. Paangu itajifungua yenyewe ukiunganishwa.</string>
+    <string name="again">Jaribu tena</string>
+    <string name="still_offline">Bado hakuna mtandao</string>
+</resources>

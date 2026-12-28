@@ -1,0 +1,72 @@
+name: Paangu for Android
+
+# Builds the signed app and puts Paangu.apk in this repo's Releases.
+# A new release is made only when version.txt is new. The signing key is in Settings > Secrets, never in this repo.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+      - name: Build and sign
+        env:
+          KEY: ${{ secrets.PAANGU_KEYSTORE_BASE64 }}
+          PAANGU_KEYSTORE_PASSWORD: ${{ secrets.PAANGU_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEY" ] || [ -z "$PAANGU_KEYSTORE_PASSWORD" ]; then
+            echo "::error::The signing key is missing. Add PAANGU_KEYSTORE_BASE64 and PAANGU_KEYSTORE_PASSWORD in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          export PAANGU_KEYSTORE_FILE="$RUNNER_TEMP/paangu.pfx"
+          trap 'rm -f "$PAANGU_KEYSTORE_FILE"' EXIT
+          printf '%s' "$KEY" | tr -d '[:space:]' | base64 -d > "$PAANGU_KEYSTORE_FILE"
+          PAANGU_KEY_ALIAS="$(LC_ALL=C keytool -list -storetype PKCS12 -keystore "$PAANGU_KEYSTORE_FILE" -storepass:env PAANGU_KEYSTORE_PASSWORD | grep PrivateKeyEntry | head -1 | cut -d, -f1)"
+          export PAANGU_KEY_ALIAS
+          [ -n "$PAANGU_KEY_ALIAS" ] || { echo "::error::The signing key could not be opened. Check the two secret boxes."; exit 1; }
+          gradle --no-daemon assembleRelease
+          mkdir -p dist && cp app/build/outputs/apk/release/app-release.apk dist/Paangu.apk
+      - name: Check the signature
+        run: |
+          set -euo pipefail
+          TOOL="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          "$TOOL" verify --print-certs dist/Paangu.apk | tee sig.txt
+          FP="$(grep -m1 'SHA-256 digest' sig.txt | awk '{print $NF}' | tr a-f A-F | sed 's/../&:/g; s/:$//')"
+          echo "Fingerprint of the signing key (public): \`$FP\`" >> "$GITHUB_STEP_SUMMARY"
+          V="$(tr -d '[:space:]' < version.txt)"
+          printf '{"version":"%s","file":"Paangu.apk","size":%s,"date":"%s","sha256":"%s"}\n' "$V" "$(stat -c %s dist/Paangu.apk)" "$(date -u +%F)" "$(sha256sum dist/Paangu.apk | cut -d' ' -f1)" > dist/latest.json
+          cat dist/latest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Paangu-apk
+          path: dist/
+      - name: Put it in Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="v$(tr -d '[:space:]' < version.txt)"
+          if gh release view "$V" >/dev/null 2>&1; then
+            echo "::notice::$V is already released. Raise version.txt to release a new one."
+          else
+            gh release create "$V" dist/Paangu.apk dist/latest.json --target "$GITHUB_SHA" --latest \
+              --title "Paangu for Android ${V#v}" --notes "Paangu.apk is for Android 6 and newer."
+          fi
